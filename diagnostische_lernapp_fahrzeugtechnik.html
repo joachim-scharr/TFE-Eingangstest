@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diagnostischer Eingangstest Fahrzeugtechnik und Elektromobilität</title>
+  <style>
+    :root {
+      --bg: #eef3f4;
+      --surface: #ffffff;
+      --surface-alt: #f7f9f9;
+      --text: #182428;
+      --muted: #52656b;
+      --line: #ced8db;
+      --primary: #1f5f73;
+      --primary-soft: #dcecf1;
+      --success: #2b6e46;
+      --success-soft: #e1f2e8;
+      --warning: #8b6400;
+      --warning-soft: #f8efd7;
+      --danger: #9d3d3d;
+      --danger-soft: #f7e3e3;
+      --shadow: 0 16px 32px rgba(20, 42, 48, 0.08);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(31, 95, 115, 0.08), transparent 24rem),
+        linear-gradient(180deg, #f7fbfb 0%, var(--bg) 100%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .page { width: min(1100px, calc(100% - 2rem)); margin: 0 auto; padding: 1rem 0 3rem; }
+    .hero, .card, .question-card, .result-card, .teacher-card {
+      background: var(--surface);
+      border: 1px solid rgba(206, 216, 219, 0.8);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+
+    .hero { padding: 1.5rem; margin-top: 1rem; }
+    .hero h1 { margin: 0 0 0.5rem; font-size: clamp(1.7rem, 3vw, 2.6rem); line-height: 1.15; }
+    .hero p { margin: 0.55rem 0; color: var(--muted); max-width: 74ch; }
+
+    .pill-row, .meta-row, .button-row, .feedback-actions, .teacher-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .pill, .meta-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.5rem 0.9rem;
+      font-size: 0.96rem;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2.1fr) minmax(280px, 0.9fr);
+      gap: 1rem;
+      margin-top: 1rem;
+      align-items: start;
+    }
+
+    .card, .teacher-card { padding: 1.25rem; }
+    .sidebar { display: grid; gap: 1rem; position: sticky; top: 1rem; }
+    .progress-wrap { margin: 1rem 0 0.25rem; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 0.8rem;
+      background: #dbe5e7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--primary) 0%, #4d8797 100%);
+      border-radius: inherit;
+      transition: width 0.35s ease;
+    }
+
+    .section-nav { display: grid; gap: 0.6rem; margin-top: 1rem; }
+    .section-status {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.75rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: var(--surface-alt);
+    }
+
+    .section-index {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .section-status.active { border-color: rgba(31, 95, 115, 0.35); background: #f2f8fa; }
+    .section-status.done .section-index { background: var(--success-soft); color: var(--success); }
+    .section-status span:last-child, .small-note { font-size: 0.92rem; color: var(--muted); }
+    .hidden { display: none !important; }
+
+    .section-panel h2, .results-panel h2, .teacher-card h2 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.3rem, 2vw, 1.7rem);
+    }
+
+    .section-panel > p, .results-panel > p, .teacher-card > p { margin: 0 0 1rem; color: var(--muted); }
+    .question-list, .options, .match-grid, .tf-grid, .results-grid { display: grid; gap: 1rem; }
+    .question-card { padding: 1rem; border-radius: var(--radius-md); }
+    .question-card legend, .question-card .question-title { font-weight: 700; margin-bottom: 0.5rem; font-size: 1rem; }
+
+    .question-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .question-meta span {
+      font-size: 0.84rem;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+    }
+
+    label.option {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.75rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    label.option:focus-within, input[type="text"]:focus, input[type="number"]:focus, select:focus, button:focus, textarea:focus {
+      outline: 3px solid rgba(31, 95, 115, 0.18);
+      outline-offset: 2px;
+    }
+
+    label.option:hover { border-color: rgba(31, 95, 115, 0.22); }
+
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      padding: 0.75rem 0.85rem;
+    }
+
+    .input-inline { max-width: 16rem; }
+    .match-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(180px, 250px);
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+    }
+
+    .tf-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 0.85rem 1.2rem;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button.primary { background: var(--primary); color: #fff; }
+    button.secondary { background: var(--primary-soft); color: var(--primary); }
+    button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+
+    .section-feedback, .summary-banner {
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+
+    .tone-success { background: var(--success-soft); color: var(--success); border: 1px solid rgba(43, 110, 70, 0.2); }
+    .tone-warning { background: var(--warning-soft); color: #6b5205; border: 1px solid rgba(139, 100, 0, 0.2); }
+    .tone-danger { background: var(--danger-soft); color: #7f3030; border: 1px solid rgba(157, 61, 61, 0.2); }
+
+    .results-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 1rem; }
+    .result-card { padding: 1rem; }
+    .result-card h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+    .result-card .score { font-size: 2rem; font-weight: 800; margin: 0.2rem 0 0.3rem; }
+    .result-card ul, .recommendation-list, .strength-list { margin: 0.75rem 0 0; padding-left: 1.1rem; }
+    .teacher-output { min-height: 14rem; resize: vertical; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+    }
+
+    @media (max-width: 640px) {
+      .page { width: min(100% - 1rem, 100%); }
+      .hero, .card, .teacher-card, .question-card { padding: 1rem; }
+      .match-row { grid-template-columns: 1fr; }
+      .button-row button, .feedback-actions button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero" aria-labelledby="app-title">
+      <div class="pill-row" aria-label="Einsatzbereiche">
+        <span class="pill">Eingangstest Technikerschule</span>
+        <span class="pill">Fahrzeugtechnik &amp; Elektromobilität</span>
+        <span class="pill">Offline und lokal</span>
+      </div>
+      <h1 id="app-title">Diagnostischer Einstiegstest EL, EK und SuR</h1>
+      <p>Diese Lernapp erfasst Ihr Vorwissen in mathematischen Grundlagen, Elektrotechnik, Elektronik sowie Steuerungs- und Regelungstechnik. Die Rückmeldung dient als Standortbestimmung und zeigt Ihnen gezielt, womit Sie sicher starten können und welche Themen sich zum Wiederholen lohnen.</p>
+      <p>Die Auswertung bleibt vollständig lokal im Browser. Es werden keine Daten an Server übertragen.</p>
+      <div class="meta-row">
+        <span class="meta-item">22 Aufgaben</span>
+        <span class="meta-item">5 Aufgabentypen</span>
+        <span class="meta-item">Kompetenzbezogene Diagnose</span>
+      </div>
+      <div class="button-row">
+        <button type="button" class="primary" id="start-test-button">Test starten</button>
+        <button type="button" class="secondary" id="toggle-teacher-button" aria-expanded="false" aria-controls="teacher-panel">Lehrkraftmodus anzeigen</button>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="card" id="app-panel">
+        <div id="intro-panel">
+          <h2>So funktioniert der Test</h2>
+          <p>Bearbeiten Sie die Aufgaben abschnittsweise. Leere Antworten sind erlaubt, werden aber in der Diagnose als Hinweis auf unsichere Grundlagen gewertet. Nach jedem Abschnitt erhalten Sie eine kurze Rückmeldung, am Ende eine differenzierte Gesamtanalyse mit Lernempfehlungen.</p>
+          <ul>
+            <li>Bearbeitungszeit: etwa 20 bis 30 Minuten</li>
+            <li>Hilfsmittel: kein Taschenrechner notwendig, grobes Überschlagen reicht</li>
+            <li>Bewertung: pro Kompetenzbereich getrennt, nicht nur als Gesamtnote</li>
+          </ul>
+        </div>
+        <div id="section-panel" class="section-panel hidden" aria-live="polite"></div>
+        <div id="feedback-panel" class="hidden" aria-live="polite"></div>
+        <div id="results-panel" class="results-panel hidden" aria-live="polite"></div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="card">
+          <h2>Fortschritt</h2>
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span id="progress-text">Noch nicht gestartet</span>
+              <span id="progress-percent">0 %</span>
+            </div>
+            <div class="progress-bar" aria-hidden="true">
+              <span id="progress-fill"></span>
+            </div>
+          </div>
+          <div class="section-nav" id="section-status-list"></div>
+        </section>
+        <section class="card">
+          <h2>Diagnostischer Fokus</h2>
+          <p class="small-note">Die Auswertung unterscheidet zwischen <strong>sicher</strong>, <strong>teilweise sicher</strong> und <strong>unsicher</strong>. Dadurch wird sichtbar, in welchen Bereichen ein tragfähiger Einstieg vorliegt und wo Wiederholung vor dem Fachunterricht sinnvoll ist.</p>
+        </section>
+      </aside>
+    </div>
+
+    <section class="teacher-card hidden" id="teacher-panel">
+      <h2>Lehrkraftmodus</h2>
+      <p>Hier kann das aktuelle Antwortmuster als JSON angezeigt werden. Die Daten bleiben lokal im Browserfenster und werden nicht versendet.</p>
+      <div class="teacher-toolbar">
+        <button type="button" class="secondary" id="generate-json-button">JSON anzeigen</button>
+        <button type="button" class="ghost" id="copy-json-button">JSON kopieren</button>
+        <button type="button" class="ghost" id="clear-json-button">Ausgabe leeren</button>
+      </div>
+      <textarea id="teacher-output" class="teacher-output" readonly aria-label="JSON-Ausgabe Lehrkraftmodus"></textarea>
+    </section>
+  </main>
+
+  <script>
+    // Fachlich gegliederter Aufgabenpool für die diagnostische Auswertung.
+    const sections = [
+      {
+        id: "math",
+        title: "Mathematische Grundlagen",
+        shortTitle: "Mathe",
+        description: "Formeln umstellen, Einheiten sicher lesen und einfache Umrechnungen beherrschen.",
+        questions: [
+          { id: "math_1", type: "mc", prompt: "Formen Sie die Gleichung U = R · I nach I um.", topic: "Formelumstellung", options: ["I = U / R", "I = R / U", "I = U · R", "I = R - U"], correct: "I = U / R", explanation: "Bei U = R · I erhält man durch Division durch R den Strom I = U / R." },
+          { id: "math_2", type: "match", prompt: "Ordnen Sie die Größen der passenden Einheit zu.", topic: "Einheiten", pairs: [{ left: "Spannung", right: "Volt (V)" }, { left: "Stromstärke", right: "Ampere (A)" }, { left: "Widerstand", right: "Ohm (Ω)" }], choices: ["Ampere (A)", "Volt (V)", "Ohm (Ω)", "Watt (W)"], explanation: "Die Standardzuordnung lautet U -> Volt, I -> Ampere, R -> Ohm." },
+          { id: "math_3", type: "numeric", prompt: "Wie viele Millivolt sind 2,5 V? Geben Sie nur die Zahl ein.", topic: "Umrechnung", correct: 2500, tolerance: 0, unitHint: "mV", explanation: "1 V = 1000 mV, also 2,5 V = 2500 mV." },
+          { id: "math_4", type: "short", prompt: "Schreiben Sie 10^3 als normale Zahl.", topic: "Potenzen", accepted: ["1000"], explanation: "10^3 bedeutet 10 · 10 · 10 = 1000." },
+          { id: "math_5", type: "tf", prompt: "Wahr oder falsch: 0,75 kW entsprechen 750 W.", topic: "Leistungseinheiten", correct: true, explanation: "1 kW = 1000 W, also 0,75 kW = 750 W." }
+        ]
+      },
+      {
+        id: "el",
+        title: "Elektrotechnik",
+        shortTitle: "EL",
+        description: "Grundverständnis zu Spannung, Strom, Widerstand, Leistung und einfachen Netzwerken.",
+        questions: [
+          { id: "el_1", type: "mc", prompt: "Welche Aussage beschreibt elektrische Spannung am treffendsten?", topic: "Grundbegriffe", options: ["Sie treibt den Stromfluss an.", "Sie ist die Menge aller Elektronen im Leiter.", "Sie ist identisch mit dem Widerstand.", "Sie entsteht nur in Wechselstromkreisen."], correct: "Sie treibt den Stromfluss an.", explanation: "Spannung ist die Ursache bzw. der Antrieb für einen möglichen Stromfluss." },
+          { id: "el_2", type: "numeric", prompt: "Durch einen Widerstand von 6 Ω fließen 2 A. Wie groß ist die Spannung U? Geben Sie nur die Zahl ein.", topic: "Ohmsches Gesetz", correct: 12, tolerance: 0, unitHint: "V", explanation: "Nach dem Ohmschen Gesetz gilt U = R · I = 6 · 2 = 12 V." },
+          { id: "el_3", type: "mc", prompt: "Zwei Widerstände werden in Reihe geschaltet. Was gilt für den Gesamtwiderstand?", topic: "Reihenschaltung", options: ["Er ist die Summe der Einzelwiderstände.", "Er ist kleiner als der kleinste Einzelwiderstand.", "Er bleibt unverändert.", "Er ist das Produkt der Einzelwiderstände."], correct: "Er ist die Summe der Einzelwiderstände.", explanation: "In der Reihenschaltung addieren sich die Widerstände." },
+          { id: "el_4", type: "tf", prompt: "Wahr oder falsch: In einer Parallelschaltung ist die Spannung an allen Zweigen gleich groß.", topic: "Parallelschaltung", correct: true, explanation: "In einer Parallelschaltung liegt an jedem Zweig die gleiche Spannung an." },
+          { id: "el_5", type: "numeric", prompt: "Ein Verbraucher arbeitet mit 24 V und 3 A. Wie groß ist die elektrische Leistung? Geben Sie nur die Zahl ein.", topic: "Leistung", correct: 72, tolerance: 0, unitHint: "W", explanation: "P = U · I = 24 · 3 = 72 W." },
+          { id: "el_6", type: "short", prompt: "Bei konstanter Spannung sinkt der Widerstand. Was passiert mit dem Strom nach dem Ohmschen Gesetz? Antworten Sie mit einem Wort.", topic: "Zusammenhänge", accepted: ["steigt", "nimmt zu", "erhoeht sich", "erhöht sich"], explanation: "Bei I = U / R wird der Strom größer, wenn der Widerstand kleiner wird." }
+        ]
+      },
+      {
+        id: "ek",
+        title: "Elektronik",
+        shortTitle: "EK",
+        description: "Bauteile erkennen und einfache Wirkprinzipien elektronischer Schaltungen deuten.",
+        questions: [
+          { id: "ek_1", type: "mc", prompt: "Welches Bauteil lässt Strom im Idealfall hauptsächlich in eine Richtung fließen?", topic: "Diode", options: ["Diode", "Widerstand", "Spule", "Kondensator"], correct: "Diode", explanation: "Eine Diode sperrt ideal in eine Richtung und leitet in der anderen." },
+          { id: "ek_2", type: "tf", prompt: "Wahr oder falsch: Eine LED benötigt in der Regel einen Vorwiderstand, damit der Strom begrenzt wird.", topic: "LED-Grundwissen", correct: true, explanation: "Ohne Strombegrenzung kann eine LED beschädigt werden." },
+          { id: "ek_3", type: "match", prompt: "Ordnen Sie Bauteil und typische Funktion zu.", topic: "Bauteilfunktion", pairs: [{ left: "Widerstand", right: "begrenzt Strom" }, { left: "Kondensator", right: "speichert elektrische Ladung" }, { left: "Transistor", right: "schaltet oder verstärkt" }], choices: ["verstärkt Wechselspannung nur mechanisch", "schaltet oder verstärkt", "speichert elektrische Ladung", "begrenzt Strom"], explanation: "Die Zuordnung zeigt typische Grundfunktionen elektronischer Standardbauteile." },
+          { id: "ek_4", type: "mc", prompt: "Ein Transistor wird in einer einfachen Schaltung als Schalter eingesetzt. Welche Aussage passt?", topic: "Transistor", options: ["Ein kleines Steuersignal kann einen größeren Laststrom beeinflussen.", "Ein Transistor erhöht immer automatisch die Spannung.", "Ein Transistor arbeitet nur in analogen Verstärkern.", "Ein Transistor ersetzt grundsätzlich jede Sicherung."], correct: "Ein kleines Steuersignal kann einen größeren Laststrom beeinflussen.", explanation: "Der Transistor kann mit kleinem Steuersignal einen größeren Strom schalten." },
+          { id: "ek_5", type: "short", prompt: "Wie nennt man die Richtung einer Diode, in der sie leitet? Ein Fachwort genügt.", topic: "Diodenverhalten", accepted: ["durchlassrichtung", "vorwaertsrichtung", "vorwärtsrichtung"], explanation: "Die leitende Richtung der Diode wird als Durchlass- bzw. Vorwärtsrichtung bezeichnet." }
+        ]
+      },
+      {
+        id: "sur",
+        title: "Steuerungs- und Regelungstechnik",
+        shortTitle: "SuR",
+        description: "Logische Grundoperationen verstehen und Steuerung von Regelung unterscheiden.",
+        questions: [
+          { id: "sur_1", type: "mc", prompt: "Wann ist eine UND-Verknüpfung am Ausgang logisch 1?", topic: "Logik", options: ["Nur wenn alle Eingänge 1 sind.", "Sobald mindestens ein Eingang 1 ist.", "Immer dann, wenn genau ein Eingang 0 ist.", "Nie, weil UND nur analog funktioniert."], correct: "Nur wenn alle Eingänge 1 sind.", explanation: "Die UND-Funktion liefert nur dann 1, wenn alle Eingänge 1 sind." },
+          { id: "sur_2", type: "tf", prompt: "Wahr oder falsch: Bei einer ODER-Verknüpfung ist der Ausgang 1, wenn mindestens ein Eingang 1 ist.", topic: "Logik", correct: true, explanation: "Das entspricht genau der ODER-Funktion." },
+          { id: "sur_3", type: "numeric", prompt: "Eine UND-Schaltung hat die Eingänge A = 1 und B = 0. Welchen Ausgangswert hat sie? Geben Sie 0 oder 1 ein.", topic: "Wahrheitstabelle", correct: 0, tolerance: 0, unitHint: "", explanation: "Bei der UND-Verknüpfung müssen beide Eingänge 1 sein. Das ist hier nicht erfüllt." },
+          { id: "sur_4", type: "mc", prompt: "Welche Aussage beschreibt den Unterschied zwischen Steuerung und Regelung richtig?", topic: "Steuerung vs. Regelung", options: ["Bei der Regelung wird der Istwert zurückgeführt und mit dem Sollwert verglichen.", "Bei der Steuerung wird immer ein Sensorwert rückgekoppelt.", "Steuerung und Regelung bedeuten in der Technik dasselbe.", "Eine Regelung kann nie automatisch arbeiten."], correct: "Bei der Regelung wird der Istwert zurückgeführt und mit dem Sollwert verglichen.", explanation: "Kennzeichen der Regelung ist die Rückführung des Istwerts." },
+          { id: "sur_5", type: "short", prompt: "Ein Tempomat hält die Fahrzeuggeschwindigkeit durch laufendes Nachregeln. Handelt es sich um Steuerung oder Regelung?", topic: "Praxisbezug", accepted: ["regelung"], explanation: "Der Tempomat vergleicht Soll- und Istwert und regelt nach." },
+          { id: "sur_6", type: "tf", prompt: "Wahr oder falsch: Eine reine zeitabhängige Ampelschaltung ohne Rückmeldung des Verkehrs ist ein Beispiel für eine Steuerung.", topic: "Praxisbezug", correct: true, explanation: "Ohne Rückführung des Istwerts liegt eine Steuerung vor." }
+        ]
+      }
+    ];
+
+    const diagnosticTexts = {
+      math: { sicher: "Sie beherrschen mathematische Grundlagen für den Einstieg weitgehend sicher. Formelumstellungen, Einheiten und einfache Umrechnungen wirken tragfähig.", teilweise: "Die mathematischen Grundlagen sind teilweise vorhanden. Einzelne Umrechnungen oder Formelumstellungen sollten vor dem Fachunterricht noch einmal gefestigt werden.", unsicher: "Hier zeigt sich noch deutlicher Auffrischungsbedarf. Vor allem Grundrechenarten mit Einheiten und das sichere Umstellen einfacher Formeln sollten gezielt wiederholt werden." },
+      el: { sicher: "Im Bereich Elektrotechnik ist eine gute Startbasis erkennbar. Grundgrößen, Ohmsches Gesetz und einfache Schaltungszusammenhänge sitzen bereits recht sicher.", teilweise: "Die elektrotechnischen Grundlagen sind in Ansätzen vorhanden. Für einen sicheren Einstieg lohnt sich vor allem das Wiederholen von Schaltungsarten und Leistungsberechnung.", unsicher: "Hier sollte vor dem Vertiefen dringend nachgearbeitet werden. Besonders Grundbegriffe, Ohmsches Gesetz sowie Reihen- und Parallelschaltung brauchen mehr Sicherheit." },
+      ek: { sicher: "Elektronische Grundbauteile und ihre Funktionen können Sie überwiegend sicher einordnen. Das ist eine gute Basis für Schaltungsverständnis im Unterricht.", teilweise: "Ein Teil des elektronischen Vorwissens ist vorhanden. Bauteilfunktionen und der praktische Einsatz von Diode, LED und Transistor sollten noch klarer werden.", unsicher: "Im Bereich Elektronik sind die Grundlagen noch unsicher. Eine Wiederholung zentraler Bauteile und ihrer Grundfunktionen wäre vor dem Unterricht sehr hilfreich." },
+      sur: { sicher: "Logische Grundfunktionen und der Unterschied zwischen Steuerung und Regelung sind bereits gut verstanden. Damit bringen Sie eine solide Ausgangsbasis mit.", teilweise: "Im Bereich Steuerungs- und Regelungstechnik ist Grundverständnis erkennbar, aber noch nicht durchgehend stabil. Wahrheitstabellen und Rückführungsprinzip sollten nochmals geübt werden.", unsicher: "Hier besteht noch klarer Unterstützungsbedarf. Vor allem logische Verknüpfungen und der Unterschied zwischen Steuerung und Regelung sollten systematisch wiederholt werden." }
+    };
+
+    const topicRecommendations = {
+      "Formelumstellung": "Übungen zum Umstellen technischer Grundformeln mit U, I, R und P wiederholen.",
+      "Einheiten": "Größenzeichen und SI-Einheiten gezielt zuordnen und mit Karteikarten sichern.",
+      "Umrechnung": "Spannungs-, Strom- und Leistungseinheiten in milli-, kilo- und mega-Form mehrfach umrechnen.",
+      "Potenzen": "Zehnerpotenzen im technischen Kontext kurz auffrischen.",
+      "Leistungseinheiten": "Leistungseinheiten zwischen W und kW sicher umrechnen.",
+      "Grundbegriffe": "Spannung, Strom und Widerstand an alltagsnahen Beispielen gegeneinander abgrenzen.",
+      "Ohmsches Gesetz": "Dreieck U-I-R bzw. einfache Rechenwege zum Ohmschen Gesetz üben.",
+      "Reihenschaltung": "Gesamtwiderstand und Strom-/Spannungsverteilung in Reihenschaltungen wiederholen.",
+      "Parallelschaltung": "Grundregeln zur Spannungs- und Stromverteilung in Parallelschaltungen wiederholen.",
+      "Leistung": "Leistungsformeln P = U · I in einfachen Fahrzeugbeispielen anwenden.",
+      "Zusammenhänge": "Abhängigkeit von U, I und R mit kleinen Zahlenbeispielen festigen.",
+      "Diode": "Sperr- und Durchlassrichtung an Diodenbildern oder Skizzen wiederholen.",
+      "LED-Grundwissen": "Vorwiderstand und Polung einer LED in einfachen Schaltungen nachvollziehen.",
+      "Bauteilfunktion": "Grundfunktionen von Widerstand, Kondensator und Transistor tabellarisch ordnen.",
+      "Transistor": "Transistor als elektronischen Schalter an einer Basisschaltung besprechen.",
+      "Diodenverhalten": "Fachbegriffe Durchlassrichtung und Sperrrichtung gezielt wiederholen.",
+      "Logik": "UND- und ODER-Verknüpfungen mit Wahrheitstabellen üben.",
+      "Wahrheitstabelle": "Binäre Eingänge systematisch in Wahrheitstabellen einsetzen.",
+      "Steuerung vs. Regelung": "Merkmale von Steuerung und Regelung mit Fahrzeugbeispielen vergleichen.",
+      "Praxisbezug": "Praxisbeispiele aus Fahrzeugsystemen den Begriffen Steuerung oder Regelung zuordnen."
+    };
+
+    // Laufender App-Zustand; alle Daten bleiben ausschließlich im Browser.
+    const state = { started: false, currentSectionIndex: 0, answers: {}, sectionFeedback: {}, completedSections: [] };
+
+    const startTestButton = document.getElementById("start-test-button");
+    const toggleTeacherButton = document.getElementById("toggle-teacher-button");
+    const generateJsonButton = document.getElementById("generate-json-button");
+    const copyJsonButton = document.getElementById("copy-json-button");
+    const clearJsonButton = document.getElementById("clear-json-button");
+    const teacherPanel = document.getElementById("teacher-panel");
+    const teacherOutput = document.getElementById("teacher-output");
+    const introPanel = document.getElementById("intro-panel");
+    const sectionPanel = document.getElementById("section-panel");
+    const feedbackPanel = document.getElementById("feedback-panel");
+    const resultsPanel = document.getElementById("results-panel");
+    const progressText = document.getElementById("progress-text");
+    const progressPercent = document.getElementById("progress-percent");
+    const progressFill = document.getElementById("progress-fill");
+    const sectionStatusList = document.getElementById("section-status-list");
+
+    function normalizeText(value) {
+      return String(value || "").trim().toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/\s+/g, " ");
+    }
+
+    function formatPercent(value) {
+      return `${Math.round(value)} %`;
+    }
+
+    function getCompletionPercentage() {
+      const answered = Object.keys(state.answers).length;
+      const total = sections.reduce((sum, section) => sum + section.questions.length, 0);
+      return total === 0 ? 0 : (answered / total) * 100;
+    }
+
+    function renderSectionStatus() {
+      sectionStatusList.innerHTML = sections.map((section, index) => {
+        const isActive = state.started && index === state.currentSectionIndex && !state.completedSections.includes(section.id);
+        const isDone = state.completedSections.includes(section.id);
+        return `
+          <div class="section-status ${isActive ? "active" : ""} ${isDone ? "done" : ""}">
+            <div class="section-index">${index + 1}</div>
+            <div>
+              <strong>${section.shortTitle}</strong>
+              <div class="small-note">${section.title}</div>
+            </div>
+            <span>${isDone ? "fertig" : isActive ? "aktuell" : "offen"}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateProgress() {
+      const percent = state.started ? getCompletionPercentage() : 0;
+      progressText.textContent = state.started ? `Abschnitt ${Math.min(state.currentSectionIndex + 1, sections.length)} von ${sections.length}` : "Noch nicht gestartet";
+      progressPercent.textContent = formatPercent(percent);
+      progressFill.style.width = `${percent}%`;
+      renderSectionStatus();
+    }
+
+    function getQuestionTypeLabel(type) {
+      return { mc: "Multiple Choice", match: "Zuordnung", short: "Kurzantwort", numeric: "Rechenaufgabe", tf: "Wahr/Falsch" }[type] || "Aufgabe";
+    }
+
+    function renderQuestion(question, questionNumber) {
+      const baseMeta = `
+        <div class="question-meta">
+          <span>Aufgabe ${questionNumber}</span>
+          <span>${getQuestionTypeLabel(question.type)}</span>
+          <span>${question.topic}</span>
+        </div>
+      `;
+
+      if (question.type === "mc") {
+        return `<fieldset class="question-card"><legend>${question.prompt}</legend>${baseMeta}<div class="options">${question.options.map(option => `<label class="option"><input type="radio" name="${question.id}" value="${option}"><span>${option}</span></label>`).join("")}</div></fieldset>`;
+      }
+      if (question.type === "match") {
+        return `<div class="question-card"><div class="question-title">${question.prompt}</div>${baseMeta}<div class="match-grid">${question.pairs.map(pair => `<div class="match-row"><label for="${question.id}_${normalizeText(pair.left)}">${pair.left}</label><select id="${question.id}_${normalizeText(pair.left)}" data-question-id="${question.id}" data-match-left="${pair.left}"><option value="">Bitte auswählen</option>${question.choices.map(choice => `<option value="${choice}">${choice}</option>`).join("")}</select></div>`).join("")}</div></div>`;
+      }
+      if (question.type === "short") {
+        return `<div class="question-card"><label class="question-title" for="${question.id}">${question.prompt}</label>${baseMeta}<input type="text" id="${question.id}" data-question-id="${question.id}" class="input-inline" autocomplete="off"></div>`;
+      }
+      if (question.type === "numeric") {
+        return `<div class="question-card"><label class="question-title" for="${question.id}">${question.prompt}</label>${baseMeta}<input type="number" inputmode="decimal" id="${question.id}" data-question-id="${question.id}" class="input-inline" autocomplete="off">${question.unitHint ? `<div class="small-note">Einheit: ${question.unitHint}</div>` : ""}</div>`;
+      }
+      if (question.type === "tf") {
+        return `<fieldset class="question-card"><legend>${question.prompt}</legend>${baseMeta}<div class="tf-grid"><label class="option"><input type="radio" name="${question.id}" value="true"><span>Wahr</span></label><label class="option"><input type="radio" name="${question.id}" value="false"><span>Falsch</span></label></div></fieldset>`;
+      }
+      return "";
+    }
+
+    function renderCurrentSection() {
+      const section = sections[state.currentSectionIndex];
+      const questionOffset = sections.slice(0, state.currentSectionIndex).reduce((sum, current) => sum + current.questions.length, 0);
+
+      introPanel.classList.add("hidden");
+      feedbackPanel.classList.add("hidden");
+      resultsPanel.classList.add("hidden");
+      sectionPanel.classList.remove("hidden");
+      sectionPanel.innerHTML = `
+        <h2>${section.title}</h2>
+        <p>${section.description}</p>
+        <form id="section-form" novalidate>
+          <div class="question-list">${section.questions.map((question, index) => renderQuestion(question, questionOffset + index + 1)).join("")}</div>
+          <div class="button-row">
+            ${state.currentSectionIndex > 0 ? '<button type="button" class="ghost" id="back-button">Zurück</button>' : ""}
+            <button type="submit" class="primary">${state.currentSectionIndex === sections.length - 1 ? "Zur Auswertung" : "Abschnitt auswerten"}</button>
+          </div>
+        </form>
+      `;
+
+      restoreSectionAnswers(section);
+      document.getElementById("section-form").addEventListener("submit", handleSectionSubmit);
+      const backButton = document.getElementById("back-button");
+      if (backButton) backButton.addEventListener("click", handleBack);
+      updateProgress();
+    }
+
+    function restoreSectionAnswers(section) {
+      section.questions.forEach(question => {
+        const saved = state.answers[question.id];
+        if (saved === undefined) return;
+        if (question.type === "mc" || question.type === "tf") {
+          const radio = document.querySelector(`input[name="${question.id}"][value="${saved}"]`);
+          if (radio) radio.checked = true;
+        } else if (question.type === "match") {
+          question.pairs.forEach(pair => {
+            const select = document.querySelector(`select[data-question-id="${question.id}"][data-match-left="${pair.left}"]`);
+            if (select && saved[pair.left]) select.value = saved[pair.left];
+          });
+        } else {
+          const input = document.querySelector(`[data-question-id="${question.id}"]`);
+          if (input) input.value = saved;
+        }
+      });
+    }
+
+    function collectAnswer(question) {
+      if (question.type === "mc" || question.type === "tf") {
+        const checked = document.querySelector(`input[name="${question.id}"]:checked`);
+        return checked ? checked.value : "";
+      }
+      if (question.type === "match") {
+        const answer = {};
+        question.pairs.forEach(pair => {
+          const select = document.querySelector(`select[data-question-id="${question.id}"][data-match-left="${pair.left}"]`);
+          answer[pair.left] = select ? select.value : "";
+        });
+        return answer;
+      }
+      const input = document.querySelector(`[data-question-id="${question.id}"]`);
+      return input ? input.value.trim() : "";
+    }
+
+    function evaluateQuestion(question, answer) {
+      if (question.type === "mc") return { isAnswered: Boolean(answer), isCorrect: answer === question.correct };
+      if (question.type === "tf") return { isAnswered: answer !== "", isCorrect: String(question.correct) === answer };
+      if (question.type === "short") {
+        const normalized = normalizeText(answer);
+        return { isAnswered: normalized.length > 0, isCorrect: question.accepted.includes(normalized) };
+      }
+      if (question.type === "numeric") {
+        const numericValue = Number(String(answer).replace(",", "."));
+        const isAnswered = String(answer).trim() !== "" && !Number.isNaN(numericValue);
+        return { isAnswered, isCorrect: isAnswered && Math.abs(numericValue - question.correct) <= (question.tolerance ?? 0) };
+      }
+      if (question.type === "match") {
+        const values = Object.values(answer || {});
+        return { isAnswered: values.some(value => value), isCorrect: question.pairs.every(pair => normalizeText(answer[pair.left]) === normalizeText(pair.right)) };
+      }
+      return { isAnswered: false, isCorrect: false };
+    }
+
+    function buildSectionFeedback(section) {
+      let correctCount = 0;
+      let answeredCount = 0;
+      const missedTopics = [];
+      const itemDiagnostics = [];
+
+      section.questions.forEach(question => {
+        const answer = collectAnswer(question);
+        state.answers[question.id] = answer;
+        const evaluation = evaluateQuestion(question, answer);
+        if (evaluation.isAnswered) answeredCount += 1;
+        if (evaluation.isCorrect) correctCount += 1;
+        else missedTopics.push(question.topic);
+        itemDiagnostics.push({ id: question.id, prompt: question.prompt, topic: question.topic, answer, isAnswered: evaluation.isAnswered, isCorrect: evaluation.isCorrect, explanation: question.explanation });
+      });
+
+      const percent = (correctCount / section.questions.length) * 100;
+      let tone = "tone-danger";
+      let label = "unsicher";
+      if (percent >= 80) {
+        tone = "tone-success";
+        label = "sicher";
+      } else if (percent >= 50) {
+        tone = "tone-warning";
+        label = "teilweise sicher";
+      }
+
+      const feedback = {
+        sectionId: section.id,
+        title: section.title,
+        correctCount,
+        answeredCount,
+        unansweredCount: section.questions.length - answeredCount,
+        total: section.questions.length,
+        percent,
+        tone,
+        label,
+        missedTopics,
+        itemDiagnostics
+      };
+
+      state.sectionFeedback[section.id] = feedback;
+      if (!state.completedSections.includes(section.id)) state.completedSections.push(section.id);
+      return feedback;
+    }
+
+    function buildShortSectionHint(feedback) {
+      if (feedback.label === "sicher") return "Sie bringen in diesem Bereich eine tragfähige Grundlage mit. Im Unterricht können Sie voraussichtlich gut an vorhandenes Wissen anknüpfen.";
+      if (feedback.label === "teilweise sicher") return "Ein Teil der Grundlagen ist vorhanden. Mit gezielter Wiederholung einzelner Themen können Sie den Einstieg deutlich stabilisieren.";
+      return "Dieser Bereich sollte vor dem Vertiefen noch einmal systematisch aufgefrischt werden. Schon kurze Wiederholungsphasen können hier viel bewirken.";
+    }
+
+    function renderSectionFeedback(feedback) {
+      sectionPanel.classList.add("hidden");
+      feedbackPanel.classList.remove("hidden");
+      const nextLabel = state.currentSectionIndex === sections.length - 1 ? "Gesamtauswertung anzeigen" : "Nächsten Abschnitt starten";
+      const suggestion = feedback.unansweredCount > 0 ? `Es wurden ${feedback.unansweredCount} Aufgabe(n) leer gelassen. Das ist diagnostisch in Ordnung, zeigt aber mögliche Unsicherheiten an.` : "Alle Aufgaben wurden bearbeitet. Das verbessert die Aussagekraft der Diagnose.";
+
+      feedbackPanel.innerHTML = `
+        <div class="section-feedback ${feedback.tone}">
+          <h2>Rückmeldung zu ${feedback.title}</h2>
+          <p><strong>${formatPercent(feedback.percent)}</strong> richtig (${feedback.correctCount} von ${feedback.total}). Einschätzung: <strong>${feedback.label}</strong>.</p>
+          <p>${suggestion}</p>
+          <p>${buildShortSectionHint(feedback)}</p>
+        </div>
+        <div class="feedback-actions button-row">
+          ${state.currentSectionIndex > 0 ? '<button type="button" class="ghost" id="feedback-back-button">Abschnitt noch einmal ansehen</button>' : ""}
+          <button type="button" class="primary" id="feedback-next-button">${nextLabel}</button>
+        </div>
+      `;
+
+      document.getElementById("feedback-next-button").addEventListener("click", () => {
+        if (state.currentSectionIndex === sections.length - 1) renderResults();
+        else {
+          state.currentSectionIndex += 1;
+          renderCurrentSection();
+        }
+      });
+
+      const feedbackBackButton = document.getElementById("feedback-back-button");
+      if (feedbackBackButton) {
+        feedbackBackButton.addEventListener("click", () => {
+          state.completedSections = state.completedSections.filter(id => id !== sections[state.currentSectionIndex].id);
+          renderCurrentSection();
+        });
+      }
+      updateProgress();
+    }
+
+    function buildAreaResult(section) {
+      const feedback = state.sectionFeedback[section.id];
+      const levelKey = feedback.label === "sicher" ? "sicher" : feedback.label === "teilweise sicher" ? "teilweise" : "unsicher";
+      const recommendations = [...new Set(feedback.missedTopics)].slice(0, 3).map(topic => topicRecommendations[topic]).filter(Boolean);
+      return `
+        <article class="result-card ${feedback.tone}">
+          <h3>${section.title}</h3>
+          <div class="score">${formatPercent(feedback.percent)}</div>
+          <p><strong>Einschätzung:</strong> ${feedback.label}</p>
+          <p>${diagnosticTexts[section.id][levelKey]}</p>
+          ${recommendations.length ? `<ul>${recommendations.map(item => `<li>${item}</li>`).join("")}</ul>` : "<p>Aktuell zeigen sich in diesem Bereich keine auffälligen Wiederholungsschwerpunkte.</p>"}
+        </article>
+      `;
+    }
+
+    function buildOverallSummary() {
+      const feedbackEntries = sections.map(section => state.sectionFeedback[section.id]);
+      const overallPercent = feedbackEntries.reduce((sum, entry) => sum + entry.percent, 0) / feedbackEntries.length;
+      const strongAreas = feedbackEntries.filter(entry => entry.label === "sicher").map(entry => entry.title);
+      const weakAreas = feedbackEntries.filter(entry => entry.label === "unsicher").map(entry => entry.title);
+      const mixedAreas = feedbackEntries.filter(entry => entry.label === "teilweise sicher").map(entry => entry.title);
+
+      let tone = "tone-warning";
+      let headline = "Guter Ausgangspunkt mit einzelnen Lücken";
+      let message = "Sie bringen bereits verwertbares Vorwissen mit. Einzelne Themen sollten vor oder zu Beginn des Unterrichts gezielt wiederholt werden.";
+
+      if (overallPercent >= 80) {
+        tone = "tone-success";
+        headline = "Stabile Ausgangsbasis";
+        message = "Ihr Vorwissen wirkt insgesamt tragfähig. Sie können voraussichtlich gut in die fachlichen Inhalte einsteigen und punktuell vertiefen.";
+      } else if (overallPercent < 50) {
+        tone = "tone-danger";
+        headline = "Mehrere Grundlagen sollten aufgefrischt werden";
+        message = "Die Diagnose zeigt noch deutliche Unsicherheiten in zentralen Einstiegsinhalten. Eine strukturierte Wiederholung vor dem Vertiefen wäre sehr sinnvoll.";
+      }
+
+      return { overallPercent, tone, headline, message, strongAreas, weakAreas, mixedAreas };
+    }
+
+    function buildRecommendationList() {
+      const recommendationSet = new Set();
+      sections.forEach(section => state.sectionFeedback[section.id].missedTopics.forEach(topic => topicRecommendations[topic] && recommendationSet.add(topicRecommendations[topic])));
+      return Array.from(recommendationSet).slice(0, 8);
+    }
+
+    function fillTeacherOutput() {
+      teacherOutput.value = JSON.stringify(buildExportData(), null, 2);
+    }
+
+    function showTeacherPanel() {
+      teacherPanel.classList.remove("hidden");
+      toggleTeacherButton.setAttribute("aria-expanded", "true");
+      toggleTeacherButton.textContent = "Lehrkraftmodus ausblenden";
+      fillTeacherOutput();
+      teacherPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function hideTeacherPanel() {
+      teacherPanel.classList.add("hidden");
+      toggleTeacherButton.setAttribute("aria-expanded", "false");
+      toggleTeacherButton.textContent = "Lehrkraftmodus anzeigen";
+    }
+
+    function toggleTeacherPanel() {
+      if (teacherPanel.classList.contains("hidden")) showTeacherPanel();
+      else hideTeacherPanel();
+    }
+
+    function renderResults() {
+      feedbackPanel.classList.add("hidden");
+      sectionPanel.classList.add("hidden");
+      resultsPanel.classList.remove("hidden");
+
+      const overall = buildOverallSummary();
+      const recommendations = buildRecommendationList();
+      resultsPanel.innerHTML = `
+        <div class="summary-banner ${overall.tone}">
+          <h2>${overall.headline}</h2>
+          <p><strong>Gesamtergebnis:</strong> ${formatPercent(overall.overallPercent)}</p>
+          <p>${overall.message}</p>
+          <p><strong>Stärken:</strong> ${overall.strongAreas.length ? overall.strongAreas.join(", ") : "aktuell noch kein Bereich klar abgesichert"}</p>
+          <p><strong>Entwicklungsfelder:</strong> ${overall.weakAreas.length ? overall.weakAreas.join(", ") : overall.mixedAreas.length ? overall.mixedAreas.join(", ") : "nur kleinere punktuelle Wiederholungen erkennbar"}</p>
+        </div>
+        <div class="results-grid">${sections.map(buildAreaResult).join("")}</div>
+        <div class="card" style="margin-top: 1rem;">
+          <h2>Individuelle Lernempfehlungen</h2>
+          <p>Die folgenden Hinweise leiten sich aus Ihren Antworten ab und sollen den Einstieg in den Unterricht erleichtern.</p>
+          ${overall.strongAreas.length ? `<div><strong>Stärken nutzen</strong><ul class="strength-list">${overall.strongAreas.map(area => `<li>Auf ${area} können Sie im Unterricht gut aufbauen.</li>`).join("")}</ul></div>` : ""}
+          <div>
+            <strong>Empfohlene Wiederholungen</strong>
+            ${recommendations.length ? `<ul class="recommendation-list">${recommendations.map(item => `<li>${item}</li>`).join("")}</ul>` : "<p>Es zeigen sich derzeit keine dringenden Wiederholungsschwerpunkte.</p>"}
+          </div>
+          <div class="button-row">
+            <button type="button" class="primary" id="restart-button">Test neu starten</button>
+            <button type="button" class="secondary" id="show-json-results-button">Ergebnis als JSON im Lehrkraftmodus anzeigen</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("restart-button").addEventListener("click", resetApp);
+      document.getElementById("show-json-results-button").addEventListener("click", () => {
+        showTeacherPanel();
+      });
+      updateProgress();
+    }
+
+    // JSON-Export für den Lehrkraftmodus ohne Serveranbindung.
+    function buildExportData() {
+      return {
+        app: "Diagnostischer Eingangstest Fahrzeugtechnik und Elektromobilität",
+        generatedAt: new Date().toLocaleString("de-DE"),
+        completedSections: state.completedSections,
+        progressPercent: Math.round(getCompletionPercentage()),
+        overallSummary: sections.every(section => state.sectionFeedback[section.id]) ? buildOverallSummary() : null,
+        perSection: sections.map(section => {
+          const feedback = state.sectionFeedback[section.id] || null;
+          return {
+            id: section.id,
+            title: section.title,
+            feedback,
+            questions: section.questions.map(question => ({
+              id: question.id,
+              topic: question.topic,
+              prompt: question.prompt,
+              answer: state.answers[question.id] ?? "",
+              evaluation: feedback ? feedback.itemDiagnostics.find(item => item.id === question.id) : null
+            }))
+          };
+        })
+      };
+    }
+
+    function handleSectionSubmit(event) {
+      event.preventDefault();
+      renderSectionFeedback(buildSectionFeedback(sections[state.currentSectionIndex]));
+    }
+
+    function handleBack() {
+      if (state.currentSectionIndex > 0) {
+        state.currentSectionIndex -= 1;
+        renderCurrentSection();
+      }
+    }
+
+    function resetApp() {
+      state.started = false;
+      state.currentSectionIndex = 0;
+      state.answers = {};
+      state.sectionFeedback = {};
+      state.completedSections = [];
+      introPanel.classList.remove("hidden");
+      sectionPanel.classList.add("hidden");
+      feedbackPanel.classList.add("hidden");
+      resultsPanel.classList.add("hidden");
+      teacherOutput.value = "";
+      hideTeacherPanel();
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    startTestButton.addEventListener("click", () => {
+      state.started = true;
+      state.currentSectionIndex = 0;
+      renderCurrentSection();
+    });
+
+    toggleTeacherButton.addEventListener("click", toggleTeacherPanel);
+
+    generateJsonButton.addEventListener("click", () => {
+      fillTeacherOutput();
+    });
+
+    copyJsonButton.addEventListener("click", async () => {
+      if (!teacherOutput.value) teacherOutput.value = JSON.stringify(buildExportData(), null, 2);
+      try {
+        await navigator.clipboard.writeText(teacherOutput.value);
+      } catch (error) {
+        teacherOutput.focus();
+        teacherOutput.select();
+      }
+    });
+
+    clearJsonButton.addEventListener("click", () => {
+      teacherOutput.value = "";
+    });
+
+    updateProgress();
+  </script>
+</body>
+</html>
